@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERAUTO — продать авто</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="h"></div>
+
+<!-- private listing: POST /api/account/cars, then the admin checks it -->
+<main class="wrap page" style="max-width:860px">
+  <h1 class="block-title" style="margin-top:28px" data-i="sell.title"></h1>
+  <p class="count" data-i="sell.sub"></p>
+
+  <div class="panel" style="margin-top:16px">
+    <h3 data-i="sell.photos"></h3>
+    <p class="count" style="margin:4px 0 12px" data-i="sell.photosHint"></p>
+    <div class="up-grid" id="thumbs"></div>
+    <label class="btn ghost" style="margin-top:12px;display:inline-flex"><span data-i="sell.add"></span><input type="file" id="files" accept="image/*" multiple hidden></label>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <div class="three">
+      <div class="field"><label data-i="f.brand"></label><select id="sBrand"></select></div>
+      <div class="field"><label data-i="adm.model"></label><input id="sModel" placeholder="Camry 2.5"></div>
+      <div class="field"><label data-i="car.year"></label><input id="sYear" type="number" min="1990" value="2018"></div>
+      <div class="field"><label data-i="adm.price"></label><input id="sPrice" type="number" min="1" step="100" placeholder="15000"></div>
+      <div class="field"><label data-i="adm.mileage"></label><input id="sMileage" type="number" min="0" step="1000" value="0"></div>
+      <div class="field"><label data-i="adm.engine"></label><input id="sEngine" type="number" min="0.6" max="8" step="0.1" value="2.0"></div>
+      <div class="field"><label data-i="car.fuel"></label><select id="sFuel"></select></div>
+      <div class="field"><label data-i="car.gearbox"></label><select id="sGearbox"></select></div>
+      <div class="field"><label data-i="car.drive"></label><select id="sDrive"></select></div>
+      <div class="field"><label data-i="car.body"></label><select id="sBody"></select></div>
+      <div class="field"><label data-i="car.color"></label><select id="sColor"></select></div>
+      <div class="field need-phone"><label data-i="td.phone"></label><input id="sPhone" placeholder="+996 703 111 361"></div>
+    </div>
+    <div class="field"><label data-i="adm.desc"></label><textarea id="sDesc" rows="4" data-ph="sell.descPh"></textarea></div>
+    <label data-i="adm.features" style="font-weight:700;font-size:13px"></label>
+    <div class="checks" id="sFeatures"></div>
+    <p class="who-line" style="margin-top:14px" data-i="sell.phoneNote"></p>
+    <div class="form-err" id="sErr"></div>
+    <button class="btn" id="sSend" data-i="sell.send"></button>
+  </div>
+  <div class="ok-box" id="sOk" style="display:none;margin-top:16px"><span data-i="sell.ok"></span> <a href="account.html" style="text-decoration:underline" data-i="acc.open"></a></div>
+</main>
+
+<div id="f"></div>
+<div id="t"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const COLORS = ['Белый', 'Чёрный', 'Серый', 'Серебристый', 'Синий', 'Красный', 'Коричневый', 'Зелёный', 'Голубой', 'Бежевый'];
+  const options = (list) => list.map(([v, txt]) => `<option value="${esc(v)}">${esc(txt)}</option>`).join('');
+  let photos = []; // pictures as text "data:image/jpeg;base64,..."
+
+  // big photo from the phone -> 1280px jpeg, so it is small enough for the database
+  function shrink(file) {
+    return new Promise((ok) => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        ok(cv.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+
+  function drawThumbs() {
+    $('thumbs').innerHTML = photos.map((p, i) => `<div class="up"><img src="${p}" alt=""><button onclick="removePhoto(${i})">×</button>${i === 0 ? `<span>${t('sell.main')}</span>` : ''}</div>`).join('')
+      || `<div class="empty">${t('sell.noPhotos')}</div>`;
+  }
+  function removePhoto(i) { photos.splice(i, 1); drawThumbs(); }
+
+  $('files').onchange = async () => {
+    for (const f of [...$('files').files].slice(0, 10 - photos.length)) photos.push(await shrink(f));
+    $('files').value = ''; drawThumbs();
+  };
+
+  async function send() {
+    const body = {
+      brandId: +$('sBrand').value, model: $('sModel').value, releaseYear: +$('sYear').value, price: +$('sPrice').value,
+      mileage: +$('sMileage').value, engineVolume: +$('sEngine').value, fuel: $('sFuel').value, gearbox: $('sGearbox').value,
+      drive: $('sDrive').value, body: $('sBody').value, color: $('sColor').value, description: $('sDesc').value,
+      photos: photos.map((url, i) => ({ url, caption: 'Фото ' + (i + 1) })),
+      featureIds: [...document.querySelectorAll('#sFeatures input:checked')].map((x) => +x.value),
+    };
+    try {
+      // no phone in the profile yet: save it first
+      if (!ME.phone) ME = await api('/api/account/me', 'PUT', { name: ME.name, phone: $('sPhone').value, avatar: ME.avatar });
+      await api('/api/account/cars', 'POST', body);
+      document.querySelectorAll('.panel').forEach((p) => { p.style.display = 'none'; });
+      $('sOk').style.display = ''; window.scrollTo(0, 0); loadMe();
+    } catch (e) { $('sErr').textContent = e.message; }
+  }
+
+  async function init() {
+    await layout('sell');
+    if (needLogin()) return;
+    await loadMe();
+    const [brands, features] = await Promise.all([api('/api/brands'), api('/api/cars/features')]);
+    $('sBrand').innerHTML = options(brands.map((b) => [b.id, b.name]));
+    $('sFuel').innerHTML = options(['Бензин', 'Дизель', 'Гибрид', 'Газ'].map((v) => [v, tv(v)]));
+    $('sGearbox').innerHTML = options(['Автомат', 'Вариатор', 'Робот', 'Механика'].map((v) => [v, tv(v)]));
+    $('sDrive').innerHTML = options(['Передний', 'Задний', 'Полный'].map((v) => [v, tv(v)]));
+    $('sBody').innerHTML = options(['Седан', 'Кроссовер', 'Внедорожник', 'Хэтчбек', 'Кабриолет', 'Минивэн'].map((v) => [v, tv(v)]));
+    $('sColor').innerHTML = options(COLORS.map((v) => [v, tv(v)]));
+    $('sFeatures').innerHTML = features.map((f) => `<label><input type="checkbox" value="${f.id}"> ${esc(tv(f.name))}</label>`).join('');
+    document.querySelector('.need-phone').style.display = ME && ME.phone ? 'none' : '';
+    drawThumbs();
+    $('sSend').onclick = send;
+  }
+  init();
+</script>
+</body>
+</html>

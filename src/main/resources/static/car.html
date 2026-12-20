@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERAUTO — автомобиль</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="h"></div>
+<main class="wrap" id="page">
+  <div class="crumbs" id="crumbs"></div>
+  <div class="car-top">
+    <div>
+      <!-- gallery: all photos from car_photo -->
+      <div class="gallery" id="gal">
+        <img id="galImg" alt="">
+        <span class="cond" id="cond"></span>
+        <button class="g-arrow l" id="prev"></button><button class="g-arrow r" id="next"></button>
+        <span class="g-cap" id="cap"></span><span class="g-count" id="cnt"></span>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <h2 class="block-title" data-i="car.specs"></h2>
+      <div class="kv" id="kv"></div>
+      <h2 class="block-title" data-i="car.features"></h2>
+      <div class="chips" id="feat"></div>
+      <h2 class="block-title" data-i="car.desc"></h2>
+      <p class="desc" id="desc"></p>
+    </div>
+    <div class="panel sticky">
+      <span id="st"></span>
+      <div style="display:flex;gap:10px;align-items:flex-start;margin-top:12px"><h1 id="name" style="flex:1"></h1><button class="fav big" id="favBtn"></button></div>
+      <div class="sub" id="sub"></div>
+      <div class="big-price" id="price"></div>
+      <div class="som" id="somP"></div>
+      <div class="credit-box"><span data-i="car.inCredit"></span><span id="mon"></span></div>
+      <button class="btn block" id="tdBtn" data-i="car.td"></button>
+      <button class="btn dark block" id="crBtn" style="margin-top:8px" data-i="car.credit"></button>
+      <button class="btn ghost block" id="buyBtn" style="margin-top:8px;border-color:var(--ink)" data-i="buy.btn"></button>
+      <a class="btn ghost block" id="call" style="margin-top:8px"></a>
+      <a class="btn ghost block" id="wa" style="margin-top:8px" target="_blank" data-i="car.wa"></a>
+    </div>
+  </div>
+
+  <h2 class="block-title" data-i="car.where"></h2>
+  <div class="where-box">
+    <div class="panel dealer-card" id="sr"></div>
+    <div class="route-box" id="routeBox"></div>
+  </div>
+
+  <h2 class="block-title" data-i="car.similar"></h2>
+  <div class="grid" id="sim"></div>
+</main>
+<div id="f"></div>
+
+<div class="lightbox" id="lb">
+  <button class="x" id="lbX">×</button>
+  <button class="g-arrow l" id="lbPrev"></button><img id="lbImg" alt=""><button class="g-arrow r" id="lbNext"></button>
+  <span class="g-count" id="lbCnt"></span>
+</div>
+
+<!-- test drive: POST /api/test-drives -->
+<div class="modal-bg" id="td" style="display:none">
+  <div class="modal">
+    <h2 data-i="td.title"></h2>
+    <p class="count" id="tdCar" style="margin:6px 0 18px"></p>
+    <div id="tdForm">
+      <p class="who-line" id="tdWho"></p>
+      <div class="field need-phone"><label data-i="td.phone"></label><input id="tdPhone" placeholder="+996 700 123 456"></div>
+      <div class="two">
+        <div class="field"><label data-i="td.date"></label><input type="date" id="tdDate"></div>
+        <div class="field"><label data-i="td.time"></label><select id="tdTime"><option>10:00</option><option>11:00</option><option>12:00</option><option>14:00</option><option>15:00</option><option>16:00</option><option>17:00</option><option>18:00</option></select></div>
+      </div>
+      <div class="form-err" id="tdErr"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost" onclick="closeModal('td')" data-i="cancel"></button>
+        <button class="btn" id="tdSend" data-i="td.send"></button>
+      </div>
+    </div>
+    <div id="tdOk" style="display:none"><div class="ok-box" data-i="td.ok"></div><a class="btn ghost" style="margin-top:14px" href="account.html" data-i="acc.open"></a>
+      <button class="btn ghost" style="margin-top:14px" onclick="closeModal('td')" data-i="close"></button></div>
+  </div>
+</div>
+
+<!-- credit: POST /api/credits/calculate while typing, POST /api/credits to save -->
+<div class="modal-bg" id="cr" style="display:none">
+  <div class="modal">
+    <h2 data-i="cr.title"></h2>
+    <p class="count" id="crCar" style="margin:6px 0 14px"></p>
+    <div id="crForm">
+      <div class="field"><label><span data-i="credit.down"></span>: <b id="crDownTxt"></b></label><input type="range" id="crDown" min="20" max="90" step="5" value="30"></div>
+      <div class="two">
+        <div class="field"><label data-i="credit.months"></label><select id="crMonths"><option>12</option><option>24</option><option selected>36</option><option>48</option><option>60</option></select></div>
+        <div class="field"><label data-i="credit.income"></label><input type="number" id="crIncome" value="1500" min="0" step="100"></div>
+      </div>
+      <div class="calc-light">
+        <div class="row"><span data-i="credit.loan"></span><b id="crLoan"></b></div>
+        <div class="row"><span data-i="credit.rate"></span><b id="crRate"></b></div>
+        <div class="big" id="crPay"></div>
+        <span class="tag" id="crVerdict"></span>
+      </div>
+      <p class="who-line" id="crWho"></p>
+      <div class="field need-phone"><label data-i="td.phone"></label><input id="crPhone" placeholder="+996 700 123 456"></div>
+      <div class="form-err" id="crErr"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost" onclick="closeModal('cr')" data-i="cancel"></button>
+        <button class="btn" id="crSend" data-i="cr.send"></button>
+      </div>
+    </div>
+    <div id="crOk" style="display:none"><div class="ok-box" id="crOkText"></div><a class="btn ghost" style="margin-top:14px" href="account.html" data-i="acc.open"></a>
+      <button class="btn ghost" style="margin-top:14px" onclick="closeModal('cr')" data-i="close"></button></div>
+  </div>
+</div>
+<!-- cash purchase: POST /api/purchases -->
+<div class="modal-bg" id="buy" style="display:none">
+  <div class="modal">
+    <h2 data-i="buy.title"></h2>
+    <p class="count" id="buyCar" style="margin:6px 0 14px"></p>
+    <div id="buyForm">
+      <p class="who-line" id="buyWho"></p>
+      <div class="field need-phone"><label data-i="td.phone"></label><input id="buyPhone" placeholder="+996 700 123 456"></div>
+      <div class="field"><label data-i="buy.date"></label><input type="date" id="buyDate"></div>
+      <div class="calc-light"><div class="row"><span data-i="buy.pay"></span><b id="buyPrice"></b></div><small data-i="buy.note"></small></div>
+      <div class="form-err" id="buyErr"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn ghost" onclick="closeModal('buy')" data-i="cancel"></button>
+        <button class="btn" id="buySend" data-i="buy.send"></button>
+      </div>
+    </div>
+    <div id="buyOk" style="display:none"><div class="ok-box" data-i="buy.ok"></div>
+      <a class="btn ghost" style="margin-top:14px" href="account.html" data-i="acc.open"></a></div>
+  </div>
+</div>
+<div id="t"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const id = +new URLSearchParams(location.search).get('id') || 1;
+  let car, photos = [], index = 0;
+
+  const openModal = (m) => { $(m).style.display = 'grid'; };
+  const closeModal = (m) => { $(m).style.display = 'none'; };
+
+  // ---------- gallery ----------
+  function show(i) {
+    index = (i + photos.length) % photos.length;
+    const p = photos[index];
+    $('galImg').src = p.url;
+    $('cap').textContent = tv(p.caption) || '';
+    $('cap').style.display = p.caption ? '' : 'none';
+    $('cnt').textContent = `${index + 1} / ${photos.length}`;
+    $('lbImg').src = p.url;
+    $('lbCnt').textContent = `${index + 1} / ${photos.length}`;
+    document.querySelectorAll('#thumbs img').forEach((im, k) => im.classList.toggle('on', k === index));
+    document.querySelectorAll('#thumbs img')[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  function initGallery() {
+    photos = car.photos.length ? car.photos : [{ url: 'img/hero.jpg', caption: '' }];
+    $('thumbs').innerHTML = photos.map((p, k) => `<img src="${esc(p.url)}" alt="" onclick="show(${k})">`).join('');
+    ['prev', 'lbPrev'].forEach((b) => { $(b).innerHTML = ICON.left; $(b).onclick = (e) => { e.stopPropagation(); show(index - 1); }; });
+    ['next', 'lbNext'].forEach((b) => { $(b).innerHTML = ICON.right; $(b).onclick = (e) => { e.stopPropagation(); show(index + 1); }; });
+    $('gal').onclick = () => { $('lb').style.display = 'flex'; };
+    $('lbX').onclick = () => { $('lb').style.display = 'none'; };
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') show(index - 1);
+      if (e.key === 'ArrowRight') show(index + 1);
+      if (e.key === 'Escape') { $('lb').style.display = 'none'; closeModal('td'); closeModal('cr'); }
+    });
+    // swipe on the phone
+    let x0 = null;
+    [$('gal'), $('lb')].forEach((el) => {
+      el.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+      el.addEventListener('touchend', (e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) show(index + (dx < 0 ? 1 : -1)); x0 = null; });
+    });
+    show(0);
+  }
+
+  // ---------- test drive ----------
+  function initTestDrive(s) {
+    $('tdCar').textContent = `${carName(car)} · ${s.name}, ${s.address}`;
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    $('tdDate').value = tomorrow; $('tdDate').min = new Date().toISOString().slice(0, 10);
+    $('tdBtn').onclick = () => {
+      if (needLogin()) return;
+      $('tdWho').textContent = whoLine(); showPhone();
+      $('tdForm').style.display = ''; $('tdOk').style.display = 'none'; $('tdErr').textContent = ''; openModal('td');
+    };
+    $('tdSend').onclick = async () => {
+      try {
+        // name and phone are taken from the account on the server
+        await api('/api/test-drives', 'POST', { carId: car.id, driveDate: $('tdDate').value, driveTime: $('tdTime').value, phone: $('tdPhone').value });
+        loadMe();
+        $('tdForm').style.display = 'none'; $('tdOk').style.display = '';
+      } catch (e) { $('tdErr').textContent = e.message; }
+    };
+  }
+
+  // ---------- credit ----------
+  function creditBody() {
+    const down = Math.round(car.price * $('crDown').value / 100);
+    return { carId: car.id, downPayment: down, months: +$('crMonths').value, monthlyIncome: +$('crIncome').value, phone: $('crPhone').value };
+  }
+  async function creditCalc() {
+    const b = creditBody();
+    $('crDownTxt').textContent = `${$('crDown').value}% · ${money(b.downPayment)}`;
+    try {
+      const r = await api('/api/credits/calculate', 'POST', b);
+      $('crLoan').textContent = money(car.price - b.downPayment);
+      $('crRate').textContent = r.rate + '%';
+      $('crPay').textContent = `${money(r.monthlyPayment)} ${t('credit.monthly')} · ${som(r.monthlyPayment)}`;
+      $('crVerdict').textContent = tv(r.status);
+      $('crVerdict').className = 'tag ' + (r.status === 'Отказ' ? 'amber' : 'green');
+      $('crErr').textContent = '';
+    } catch (e) { $('crErr').textContent = e.message; }
+  }
+  function initCredit() {
+    $('crCar').textContent = `${carName(car)} · ${money(car.price)}`;
+    ['crDown', 'crMonths', 'crIncome'].forEach((k) => { $(k).oninput = creditCalc; });
+    $('crBtn').onclick = () => {
+      $('crWho').textContent = ME ? whoLine() : t('acc.needForSend'); showPhone();
+      $('crForm').style.display = ''; $('crOk').style.display = 'none'; openModal('cr'); creditCalc();
+    };
+    $('crSend').onclick = async () => {
+      if (needLogin()) return; // the calculator works for everyone, sending needs an account
+      try {
+        const r = await api('/api/credits', 'POST', creditBody());
+        $('crOkText').textContent = `${t('cr.saved')}${r.id} ${t('cr.savedEnd')} ${tv(r.status)} · ${money(r.monthlyPayment)} ${t('credit.monthly')}`;
+        $('crForm').style.display = 'none'; $('crOk').style.display = '';
+      } catch (e) { $('crErr').textContent = e.message; }
+    };
+    const pre = new URLSearchParams(location.search).get('credit');
+    if (pre) { $('crDown').value = pre; $('crBtn').onclick(); }
+  }
+
+  // ---------- cash purchase ----------
+  const whoLine = () => `${t('acc.from')}: ${ME.name || ME.login}${ME.phone ? ', ' + ME.phone : ''}`;
+  // phone field only if the profile has no phone yet (then the server saves it to the profile)
+  const showPhone = () => document.querySelectorAll('.need-phone').forEach((f) => { f.style.display = ME && !ME.phone ? '' : 'none'; });
+  function initBuy(s) {
+    $('buyCar').textContent = `${carName(car)} · ${s.name}, ${s.address}`;
+    $('buyPrice').textContent = `${money(car.price)} · ${som(car.price)}`;
+    const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    $('buyDate').value = tomorrow; $('buyDate').min = new Date().toISOString().slice(0, 10);
+    $('buyBtn').onclick = () => {
+      if (needLogin()) return;
+      $('buyWho').textContent = whoLine(); showPhone();
+      $('buyForm').style.display = ''; $('buyOk').style.display = 'none'; $('buyErr').textContent = ''; openModal('buy');
+    };
+    $('buySend').onclick = async () => {
+      try {
+        await api('/api/purchases', 'POST', { carId: car.id, visitDate: $('buyDate').value, phone: $('buyPhone').value });
+        loadMe();
+        $('buyForm').style.display = 'none'; $('buyOk').style.display = '';
+      } catch (e) { $('buyErr').textContent = e.message; }
+    };
+  }
+
+  // fills price, specs, photos (same for dealer cars and private listings)
+  function fillCommon() {
+    document.title = 'ERAUTO — ' + carName(car);
+    $('crumbs').innerHTML = `<a href="index.html">${t('car.home')}</a> / <a href="index.html?brandId=${car.brandId}#catalog">${esc(car.brandName)}</a> / ${esc(car.model)}`;
+    $('cond').className = 'cond ' + (car.mileage ? 'used' : 'new');
+    $('cond').textContent = car.mileage ? t('card.used') : t('card.new');
+    $('st').innerHTML = statusTag(car.status);
+    $('name').textContent = carName(car);
+    $('sub').textContent = `${car.releaseYear} · ${km(car)} · ${tv(car.fuel)} ${engine(car)} · ${tv(car.body)}`;
+    $('price').textContent = money(car.price);
+    $('somP').textContent = '≈ ' + som(car.price);
+    $('mon').textContent = `${t('car.from')} ${money(monthly(car.price))}${t('card.month')}`;
+    const kv = [[ICON.calendar, 'car.year', car.releaseYear], [ICON.road, 'car.mileage', km(car)], [ICON.fuel, 'car.fuel', tv(car.fuel)], [ICON.engine, 'car.engine', engine(car)],
+      [ICON.gear, 'car.gearbox', tv(car.gearbox)], ['', 'car.drive', tv(car.drive)], ['', 'car.body', tv(car.body)], ['', 'car.color', tv(car.color)]];
+    $('kv').innerHTML = kv.map(([i, k, v]) => `<div><span>${i}${t(k)}</span><b>${esc(v)}</b></div>`).join('');
+    $('feat').innerHTML = car.features.map((f) => `<span class="chip">${ICON.check}${esc(tv(f.name))}</span>`).join('');
+    $('desc').textContent = car.description || '';
+    initGallery();
+    $('favBtn').innerHTML = ICON.heart; $('favBtn').dataset.fav = car.id;
+    $('favBtn').classList.toggle('on', FAVS.has(car.id));
+    $('favBtn').onclick = (e) => toggleFav(e, car.id);
+  }
+
+  // private listing: call or WhatsApp the seller, no test drive / credit / showroom
+  function initPrivate() {
+    fillCommon();
+    ['tdBtn', 'crBtn', 'buyBtn'].forEach((b) => { $(b).style.display = 'none'; });
+    document.querySelector('.credit-box').style.display = 'none';
+    const tel = (car.sellerPhone || '').replace(/\s/g, '');
+    $('call').className = 'btn block'; $('call').href = 'tel:' + tel; $('call').innerHTML = ICON.phone + t('car.callSeller') + ' ' + esc(car.sellerPhone || '');
+    $('wa').href = `https://wa.me/${tel.replace('+', '')}?text=${encodeURIComponent('ERAUTO: ' + carName(car) + ' ' + location.href)}`;
+    $('st').innerHTML = statusTag(car.status) + ` <span class="tag private">${t('car.private')}</span>`;
+    document.querySelector('.where-box').previousElementSibling.textContent = t('car.seller');
+    $('routeBox').style.display = 'none';
+    $('sr').innerHTML = `<div class="seller-card" style="display:flex;gap:14px;align-items:center">
+      <div class="ava">${esc((car.sellerName || '?')[0].toUpperCase())}</div>
+      <div><b>${esc(car.sellerName || '')}</b><p style="margin:2px 0 0">${t('car.private')}</p></div></div>
+      <a class="contact-line" href="tel:${esc(tel)}">${ICON.phone}${esc(car.sellerPhone || '')}</a>`;
+  }
+
+  async function init() {
+    await layout('cat');
+    await loadMe();
+    try { car = await api('/api/cars/' + id); } catch (e) { $('page').innerHTML = `<div class="empty" style="margin-top:40px">${t('car.notFound')}</div>`; return; }
+    if (car.sellerId) return initPrivate(); // listing of a customer: no showroom
+    const s = await api('/api/showrooms/' + car.showroomId);
+    document.title = 'ERAUTO — ' + carName(car);
+    $('crumbs').innerHTML = `<a href="index.html">${t('car.home')}</a> / <a href="index.html?brandId=${car.brandId}#catalog">${esc(car.brandName)}</a> / ${esc(car.model)}`;
+    $('cond').className = 'cond ' + (car.mileage ? 'used' : 'new');
+    $('cond').textContent = car.mileage ? t('card.used') : t('card.new');
+    $('st').innerHTML = statusTag(car.status);
+    $('name').textContent = carName(car);
+    $('sub').textContent = `${car.releaseYear} · ${km(car)} · ${tv(car.fuel)} ${engine(car)} · ${tv(car.body)}`;
+    $('price').textContent = money(car.price);
+    $('somP').textContent = '≈ ' + som(car.price);
+    $('mon').textContent = `${t('car.from')} ${money(monthly(car.price))}${t('card.month')}`;
+    // every car has its own manager phone (car.phone), site phone if it is empty
+    const phone = car.phone || PHONE, link = phone.replace(/[^\d+]/g, '');
+    $('call').href = 'tel:' + link; $('call').innerHTML = ICON.phone + esc(phone);
+    $('wa').href = `https://wa.me/${link.replace('+', '')}?text=${encodeURIComponent('ERAUTO: ' + carName(car) + ' ' + location.href)}`;
+    const kv = [[ICON.calendar, 'car.year', car.releaseYear], [ICON.road, 'car.mileage', km(car)], [ICON.fuel, 'car.fuel', tv(car.fuel)], [ICON.engine, 'car.engine', engine(car)],
+      [ICON.gear, 'car.gearbox', tv(car.gearbox)], ['', 'car.drive', tv(car.drive)], ['', 'car.body', tv(car.body)], ['', 'car.color', tv(car.color)]];
+    $('kv').innerHTML = kv.map(([i, k, v]) => `<div><span>${i}${t(k)}</span><b>${esc(v)}</b></div>`).join('');
+    $('feat').innerHTML = car.features.map((f) => `<span class="chip">${ICON.check}${esc(tv(f.name))}</span>`).join('');
+    $('desc').textContent = car.description || '';
+    $('sr').innerHTML = `<b>${esc(s.name)}</b><p>${t('car.brands')}: ${s.brands.map((b) => esc(b.name)).join(', ')}</p>
+      <div class="contact-line">${ICON.pin}${esc(s.address)}</div>
+      <a class="contact-line" href="tel:${esc(s.phone.replace(/\s/g, ''))}">${ICON.phone}${esc(s.phone)}</a>
+      <div class="contact-line">${ICON.calendar}${t('car.daily')} ${esc(s.hours)}</div>
+      <a class="btn dark sm" style="margin-top:10px" href="map.html?sr=${s.id}">${t('nav.map')} →</a>`;
+
+    initGallery();
+    initTestDrive(s);
+    initCredit();
+    initBuy(s);
+    $('favBtn').innerHTML = ICON.heart; $('favBtn').dataset.fav = car.id;
+    $('favBtn').classList.toggle('on', FAVS.has(car.id));
+    $('favBtn').onclick = (e) => toggleFav(e, car.id);
+    // booked or sold car: you can't buy it (the server checks it too)
+    if (car.status !== 'В наличии') {
+      ['buyBtn', 'crBtn'].forEach((b) => { $(b).disabled = true; $(b).style.opacity = .45; });
+      if (car.status === 'Продана') { $('tdBtn').disabled = true; $('tdBtn').style.opacity = .45; }
+    }
+
+    const rm = routeMap($('routeBox'), { scroll: false });
+    rm.map.setView([s.lat, s.lng], 14);
+    L.marker([s.lat, s.lng], { icon: pinIcon(true, 'E') }).addTo(rm.map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.address)}`);
+    rm.setTarget(s);
+
+    const sim = await api(`/api/cars/${id}/similar`);
+    $('sim').innerHTML = sim.map(carCard).join('');
+  }
+  init();
+</script>
+</body>
+</html>

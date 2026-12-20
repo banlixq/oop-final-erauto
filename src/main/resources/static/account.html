@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERAUTO — личный кабинет</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="h"></div>
+
+<!-- not logged in: login or register -->
+<div class="login-wrap" id="authBox" style="display:none">
+  <div class="panel login">
+    <div class="seg" id="authSeg"><button class="on" data-v="in" data-i="acc.login"></button><button data-v="up" data-i="acc.register"></button></div>
+    <p class="count" style="margin:12px 0 6px" data-i="acc.why"></p>
+    <div class="field"><label data-i="adm.user"></label><input id="aLogin" autocomplete="username" autocapitalize="off"></div>
+    <div class="field"><label data-i="adm.pass"></label><input id="aPass" type="password" autocomplete="current-password"></div>
+    <div class="form-err" id="aErr"></div>
+    <button class="btn block" id="aSend" data-i="acc.login"></button>
+    <small class="count" style="margin-top:10px" data-i="acc.demo"></small>
+  </div>
+</div>
+
+<!-- logged in as admin: open the panel or log out -->
+<div class="login-wrap" id="adminBox" style="display:none">
+  <div class="panel login" style="text-align:center;align-items:center">
+    <div class="ava-pick" style="cursor:default">E</div>
+    <h2 style="margin:12px 0 2px">adminerhan</h2>
+    <span class="count" data-i="adm.role"></span>
+    <a class="btn block" href="admin.html" style="margin-top:18px" data-i="acc.openAdm"></a>
+    <button class="btn ghost block" id="admOut" style="margin-top:8px" data-i="adm.logout"></button>
+  </div>
+</div>
+
+<!-- logged in: notifications and my requests -->
+<main class="wrap page" id="meBox" style="display:none">
+  <!-- profile: PUT /api/account/me -->
+  <div class="panel" style="margin-top:24px">
+    <div class="profile">
+      <label class="ava-pick" id="meAva"><span id="meLetter"></span><small data-i="acc.photo"></small><input type="file" id="avaFile" accept="image/*" hidden></label>
+      <div class="field" style="margin:0"><label data-i="td.name"></label><input id="pName"></div>
+      <div class="field" style="margin:0"><label data-i="td.phone"></label><input id="pPhone" placeholder="+996 703 111 361"></div>
+      <button class="btn" id="pSave" data-i="acc.save"></button>
+    </div>
+    <div class="form-err" id="pErr"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+      <span class="count"><span data-i="adm.user"></span>: <b id="meLogin"></b></span>
+      <button class="btn ghost sm" id="logout" data-i="adm.logout"></button>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 class="block-title" data-i="acc.myCars"></h2><a class="btn sm" href="sell.html" data-i="sell.add2"></a></div>
+  <div class="tbl"><table><tbody id="myCars"></tbody></table></div>
+
+  <h2 class="block-title" data-i="acc.favs"></h2>
+  <div class="grid" id="favs"></div>
+
+  <h2 class="block-title" data-i="acc.notif"></h2>
+  <div id="notifs"></div>
+
+  <h2 class="block-title" data-i="acc.requests"></h2>
+  <div class="tbl"><table><thead><tr><th data-i="acc.type"></th><th data-i="adm.car"></th><th data-i="acc.details"></th><th data-i="adm.status"></th></tr></thead>
+    <tbody id="reqs"></tbody></table></div>
+</main>
+
+<div id="f"></div>
+<div id="t"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const back = new URLSearchParams(location.search).get('back');
+  let mode = 'in'; // in = login, up = register
+
+  function setMode(m) {
+    mode = m;
+    document.querySelectorAll('#authSeg button').forEach((b) => b.classList.toggle('on', b.dataset.v === m));
+    $('aSend').textContent = t(m === 'up' ? 'acc.register' : 'acc.login');
+    $('aErr').textContent = '';
+  }
+
+  // POST /api/account/login or /register -> token in localStorage
+  async function send() {
+    try {
+      const body = { login: $('aLogin').value.trim(), password: $('aPass').value };
+      const r = await api('/api/account/' + (mode === 'up' ? 'register' : 'login'), 'POST', body);
+      if (r.role === 'admin') { // adminerhan goes to the admin panel
+        localStorage.removeItem('userToken');
+        sessionStorage.setItem('adminToken', r.token);
+        location.href = 'admin.html'; return;
+      }
+      sessionStorage.removeItem('adminToken'); // one account at a time
+      localStorage.setItem('userToken', r.token);
+      if (back) location.href = back; else location.reload();
+    } catch (e) { $('aErr').textContent = e.message; }
+  }
+
+  const tagFor = (s) => {
+    const green = ['В наличии', 'Подтверждена', 'Проведена', 'Одобрено', 'Предварительно одобрено', 'Оплачена'];
+    const red = ['Отменена', 'Отклонено', 'Отказ'];
+    return `<span class="tag ${green.includes(s) ? 'green' : red.includes(s) ? 'red' : 'amber'}">${tv(s)}</span>`;
+  };
+  const when = (d) => new Date(d).toLocaleString(LANG === 'en' ? 'en-GB' : 'ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+  async function showMe() {
+    $('meBox').style.display = '';
+    drawProfile();
+    const [list, r, favs, mine] = await Promise.all([api('/api/account/notifications'), api('/api/account/requests'), api('/api/account/favorites'), api('/api/account/cars')]);
+    drawMyCars(mine);
+    $('favs').innerHTML = favs.length ? favs.map(carCard).join('') : `<div class="empty">${t('acc.noFavs')}</div>`;
+    $('notifs').innerHTML = list.length ? list.map((n) => `<div class="notif ${n.seen ? '' : 'new'}">
+      <span class="dot"></span><div><p>${esc(n.message)}</p><small>${when(n.createdAt)}</small></div></div>`).join('') : `<div class="empty">${t('acc.noNotif')}</div>`;
+    if (list.some((n) => !n.seen)) { await api('/api/account/notifications/seen', 'PUT'); }
+
+    const rows = [
+      ...r.testDrives.map((x) => [t('acc.tTd'), x, `${x.driveDate} · ${esc(x.driveTime)}`]),
+      ...r.credits.map((x) => [t('acc.tCr'), x, `${money(x.monthlyPayment)} ${t('credit.monthly')} · ${x.months} ${t('acc.mo')}`]),
+      ...r.purchases.map((x) => [t('acc.tBuy'), x, `${money(x.carPrice)} · ${x.visitDate}`]),
+    ].sort((a, b) => (b[1].createdAt || '').localeCompare(a[1].createdAt || ''));
+    $('reqs').innerHTML = rows.length ? rows.map(([type, x, info]) => `<tr><td>${type}</td>
+      <td><a href="car.html?id=${x.carId}"><b>${esc(x.carName)}</b></a></td><td>${info}</td><td>${tagFor(x.status)}</td></tr>`).join('')
+      : `<tr><td colspan="4"><div class="empty">${t('acc.noReq')}</div></td></tr>`;
+  }
+
+  // my listings: photo, name, price, status, delete
+  function drawMyCars(mine) {
+    $('myCars').innerHTML = mine.length ? mine.map((c) => `<tr>
+      <td style="width:96px"><img class="mini" src="${esc(c.mainPhoto || '')}" alt=""></td>
+      <td><a href="car.html?id=${c.id}"><b>${esc(carName(c))}</b></a><br><small>${c.releaseYear} · ${km(c)}</small></td>
+      <td><b>${money(c.price)}</b></td><td>${tagFor(c.status)}</td>
+      <td style="text-align:right"><button class="btn ghost sm" onclick="delCar(${c.id})">${t('adm.del')}</button></td></tr>`).join('')
+      : `<tr><td><div class="empty">${t('acc.noCars')}</div></td></tr>`;
+  }
+  async function delCar(id) {
+    if (!confirm(t('adm.sure'))) return;
+    await api('/api/account/cars/' + id, 'DELETE'); drawMyCars(await api('/api/account/cars'));
+  }
+
+  let avatar = null;
+  function drawProfile() {
+    avatar = ME.avatar || null;
+    $('meLogin').textContent = ME.login;
+    $('pName').value = ME.name || ''; $('pPhone').value = ME.phone || '';
+    $('meAva').style.backgroundImage = avatar ? `url(${avatar})` : '';
+    $('meLetter').textContent = avatar ? '' : (ME.name || ME.login)[0].toUpperCase();
+  }
+
+  // picture -> small 256x256 jpeg as text, so it fits into one column of the customer table
+  $('avaFile').onchange = () => {
+    const file = $('avaFile').files[0]; if (!file) return;
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      const side = Math.min(img.width, img.height);
+      cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 256, 256);
+      avatar = cv.toDataURL('image/jpeg', 0.85);
+      $('meAva').style.backgroundImage = `url(${avatar})`; $('meLetter').textContent = '';
+    };
+    img.src = URL.createObjectURL(file);
+  };
+  $('pSave').onclick = async () => {
+    try {
+      ME = await api('/api/account/me', 'PUT', { name: $('pName').value, phone: $('pPhone').value, avatar });
+      drawProfile(); $('pErr').textContent = ''; toast(t('adm.saved')); loadMe();
+    } catch (e) { $('pErr').textContent = e.message; }
+  };
+
+  async function init() {
+    await layout('acc');
+    if (isAdmin()) { $('adminBox').style.display = 'grid'; return; }
+    if (await loadMe()) { showMe(); return; }
+    $('authBox').style.display = 'grid';
+    document.querySelectorAll('#authSeg button').forEach((b) => b.onclick = () => setMode(b.dataset.v));
+    $('aSend').onclick = send;
+    $('aPass').onkeydown = (e) => { if (e.key === 'Enter') send(); };
+    setMode('in');
+  }
+  // admin log out -> the login form, then you can enter with any other login
+  $('admOut').onclick = async () => { await api('/api/admin/logout', 'POST').catch(() => {}); sessionStorage.removeItem('adminToken'); location.href = 'account.html'; };
+  $('logout') && ($('logout').onclick = async () => { await api('/api/account/logout', 'POST').catch(() => {}); localStorage.removeItem('userToken'); location.href = 'index.html'; });
+  init();
+</script>
+</body>
+</html>

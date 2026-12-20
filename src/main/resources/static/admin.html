@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERAUTO — админ</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="h"></div>
+<!-- admin login: POST /api/admin/login -->
+<div class="login-wrap" id="loginBox" style="display:none">
+  <form class="panel login" id="loginForm">
+    <a class="logo" style="color:var(--ink)">ERAUTO<b>.</b></a>
+    <h2 data-i="adm.login"></h2>
+    <div class="field"><label data-i="adm.user"></label><input id="lgUser" autocomplete="username"></div>
+    <div class="field"><label data-i="adm.pass"></label><input id="lgPass" type="password" autocomplete="current-password"></div>
+    <div class="form-err" id="lgErr"></div>
+    <button class="btn block" data-i="adm.enter"></button>
+  </form>
+</div>
+<div class="adm" id="admBox" style="display:none">
+  <nav class="adm-nav" id="nav">
+    <div class="who"><div class="ava">E</div><div><b>Эрхан</b><span data-i="adm.role"></span></div></div>
+    <a data-tab="cars" class="on" data-i="adm.cars"></a>
+    <a data-tab="td"><span data-i="adm.td"></span> <em id="tdNew"></em></a>
+    <a data-tab="credits"><span data-i="adm.credits"></span> <em id="crNew"></em></a>
+    <a data-tab="buys"><span data-i="adm.buys"></span> <em id="buyNew"></em></a>
+    <a data-tab="listings"><span data-i="adm.listings"></span> <em id="lsNew"></em></a>
+    <a data-tab="brands" data-i="adm.brands"></a>
+    <a data-tab="showrooms" data-i="adm.showrooms"></a>
+    <a id="logout" style="margin-top:10px;color:var(--red)" data-i="adm.logout"></a>
+  </nav>
+  <main class="adm-main">
+    <div class="kpis">
+      <div class="kpi"><span data-i="adm.total"></span><b id="k1"></b></div>
+      <div class="kpi"><span data-i="adm.inStock"></span><b id="k2"></b></div>
+      <div class="kpi"><span data-i="adm.avg"></span><b id="k3"></b><small id="k3s"></small></div>
+      <div class="kpi"><span data-i="adm.newReq"></span><b id="k4"></b></div>
+    </div>
+
+    <section class="adm-tab on" id="tab-cars">
+      <div class="adm-head"><h2 data-i="adm.cars"></h2>
+        <div style="display:flex;gap:8px"><input class="input" id="carSearch" data-ph="f.model"><button class="btn sm" onclick="editCar()" data-i="adm.add"></button></div></div>
+      <div class="tbl"><table><thead><tr><th data-i="adm.photo"></th><th>ID</th><th data-i="adm.car"></th><th data-i="car.year"></th><th data-i="car.mileage"></th><th data-i="adm.price"></th><th data-i="f.showroom"></th><th data-i="adm.status"></th><th></th></tr></thead>
+        <tbody id="carRows"></tbody></table></div>
+      <div class="panel" style="margin-top:16px"><h3 data-i="adm.byBrand" style="margin-bottom:14px"></h3><div class="bars" id="bars"></div></div>
+    </section>
+
+    <section class="adm-tab" id="tab-td">
+      <div class="adm-head"><h2 data-i="adm.td"></h2></div>
+      <div class="tbl"><table><thead><tr><th>ID</th><th data-i="adm.client"></th><th data-i="adm.phone"></th><th data-i="adm.car"></th><th data-i="adm.when"></th><th data-i="adm.status"></th><th></th></tr></thead>
+        <tbody id="tdRows"></tbody></table></div>
+    </section>
+
+    <section class="adm-tab" id="tab-credits">
+      <div class="adm-head"><h2 data-i="adm.credits"></h2></div>
+      <div class="tbl"><table><thead><tr><th>ID</th><th data-i="adm.client"></th><th data-i="adm.car"></th><th data-i="adm.down"></th><th data-i="credit.months"></th><th data-i="adm.payment"></th><th data-i="adm.income"></th><th data-i="adm.status"></th><th></th></tr></thead>
+        <tbody id="crRows"></tbody></table></div>
+    </section>
+
+    <section class="adm-tab" id="tab-buys">
+      <div class="adm-head"><h2 data-i="adm.buys"></h2></div>
+      <div class="tbl"><table><thead><tr><th>ID</th><th data-i="adm.client"></th><th data-i="adm.car"></th><th data-i="adm.price"></th><th data-i="adm.visit"></th><th data-i="adm.status"></th><th></th></tr></thead>
+        <tbody id="buyRows"></tbody></table></div>
+    </section>
+
+    <!-- private listings of customers: publish or reject -->
+    <section class="adm-tab" id="tab-listings">
+      <div class="adm-head"><h2 data-i="adm.listings"></h2></div>
+      <div class="tbl"><table><thead><tr><th data-i="adm.photo"></th><th>ID</th><th data-i="adm.car"></th><th data-i="adm.seller"></th><th data-i="adm.price"></th><th data-i="adm.status"></th><th></th></tr></thead>
+        <tbody id="lsRows"></tbody></table></div>
+    </section>
+
+    <section class="adm-tab" id="tab-brands">
+      <div class="adm-head"><h2 data-i="adm.brands"></h2><button class="btn sm" onclick="editBrand()" data-i="adm.add"></button></div>
+      <div class="tbl"><table><thead><tr><th>ID</th><th data-i="adm.name"></th><th data-i="adm.country"></th><th data-i="adm.carsCount"></th><th></th></tr></thead>
+        <tbody id="brandRows"></tbody></table></div>
+    </section>
+
+    <section class="adm-tab" id="tab-showrooms">
+      <div class="adm-head"><h2 data-i="adm.showrooms"></h2><button class="btn sm" onclick="editShowroom()" data-i="adm.add"></button></div>
+      <div class="tbl"><table><thead><tr><th>ID</th><th data-i="adm.name"></th><th data-i="adm.brands"></th><th data-i="adm.address"></th><th data-i="adm.phone"></th><th data-i="adm.carsCount"></th><th></th></tr></thead>
+        <tbody id="srRows"></tbody></table></div>
+    </section>
+  </main>
+</div>
+
+<!-- car form -->
+<div class="modal-bg" id="carModal" style="display:none"><div class="modal wide">
+  <h2 id="carTitle" style="margin-bottom:16px"></h2>
+  <div class="three">
+    <div class="field"><label data-i="f.brand"></label><select id="cBrand"></select></div>
+    <div class="field"><label data-i="adm.model"></label><input id="cModel"></div>
+    <div class="field"><label data-i="f.showroom"></label><select id="cShowroom"></select></div>
+    <div class="field"><label data-i="car.year"></label><input id="cYear" type="number"></div>
+    <div class="field"><label data-i="adm.price"></label><input id="cPrice" type="number"></div>
+    <div class="field"><label data-i="adm.mileage"></label><input id="cMileage" type="number"></div>
+    <div class="field"><label data-i="car.fuel"></label><select id="cFuel"></select></div>
+    <div class="field"><label data-i="adm.engine"></label><input id="cEngine" type="number" step="0.1"></div>
+    <div class="field"><label data-i="car.gearbox"></label><select id="cGearbox"></select></div>
+    <div class="field"><label data-i="car.drive"></label><select id="cDrive"></select></div>
+    <div class="field"><label data-i="car.body"></label><select id="cBody"></select></div>
+    <div class="field"><label data-i="car.color"></label><input id="cColor"></div>
+    <div class="field"><label data-i="adm.phone"></label><input id="cPhone" placeholder="+996 700 123 456"></div>
+    <div class="field"><label data-i="adm.status"></label><select id="cStatus"></select></div>
+  </div>
+  <div class="field"><label data-i="adm.desc"></label><textarea id="cDesc"></textarea></div>
+  <div class="field"><label data-i="adm.photos"></label><textarea id="cPhotos" placeholder="img/cars/1/1.jpg | Спереди"></textarea></div>
+  <div class="field"><label data-i="car.features"></label><div class="checks" id="cFeatures"></div></div>
+  <div class="form-err" id="carErr"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn ghost" onclick="closeModal('carModal')" data-i="cancel"></button><button class="btn" id="carSave" data-i="adm.save"></button>
+  </div>
+</div></div>
+
+<!-- brand form -->
+<div class="modal-bg" id="brandModal" style="display:none"><div class="modal">
+  <h2 id="brandTitle" style="margin-bottom:16px"></h2>
+  <div class="two">
+    <div class="field"><label data-i="adm.name"></label><input id="bName"></div>
+    <div class="field"><label data-i="adm.country"></label><input id="bCountry"></div>
+  </div>
+  <div class="form-err" id="brandErr"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn ghost" onclick="closeModal('brandModal')" data-i="cancel"></button><button class="btn" id="brandSave" data-i="adm.save"></button>
+  </div>
+</div></div>
+
+<!-- showroom form -->
+<div class="modal-bg" id="srModal" style="display:none"><div class="modal wide">
+  <h2 id="srTitle" style="margin-bottom:16px"></h2>
+  <div class="two">
+    <div class="field"><label data-i="adm.name"></label><input id="sName"></div>
+    <div class="field"><label data-i="adm.address"></label><input id="sAddress"></div>
+    <div class="field"><label data-i="adm.phone"></label><input id="sPhone"></div>
+    <div class="field"><label data-i="adm.hours"></label><input id="sHours" placeholder="9:00–20:00"></div>
+  </div>
+  <div class="field"><label data-i="adm.desc"></label><input id="sDesc"></div>
+  <div class="field"><label data-i="adm.brands"></label><div class="checks" id="sBrands"></div></div>
+  <div class="field"><label><span data-i="adm.point"></span> <b id="sPoint"></b></label><div class="pick-map" id="sMap"></div></div>
+  <div class="form-err" id="srErr"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button class="btn ghost" onclick="closeModal('srModal')" data-i="cancel"></button><button class="btn" id="srSave" data-i="adm.save"></button>
+  </div>
+</div></div>
+<div id="t"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+<script>
+  let cars = [], brands = [], showrooms = [], features = [];
+  const openModal = (m) => { $(m).style.display = 'grid'; };
+  const closeModal = (m) => { $(m).style.display = 'none'; };
+  const opts = (list, sel) => list.map(([v, txt]) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(txt)}</option>`).join('');
+  const btns = (edit, del) => `<div class="acts">${edit ? `<button class="btn sm ghost" onclick="${edit}">${t('adm.edit')}</button>` : ''}<button class="btn sm ghost" style="color:var(--red)" onclick="${del}">${t('adm.del')}</button></div>`;
+  const statusSelect = (list, cur, fn) => `<select class="status-sel" onchange="${fn}(this.value)">${list.map((s) => `<option value="${s}" ${s === cur ? 'selected' : ''}>${tv(s)}</option>`).join('')}</select>`;
+
+  // delete through the api, then reload everything
+  async function remove(url) {
+    if (!confirm(t('adm.sure'))) return;
+    try { await api(url, 'DELETE'); toast(t('adm.deleted')); loadAll(); } catch (e) { alert(e.message); }
+  }
+
+  async function loadAll() {
+    [cars, brands, showrooms, features] = await Promise.all([api('/api/cars?sort=year_desc'), api('/api/brands'), api('/api/showrooms'), api('/api/cars/features')]);
+    const [tds, credits, buys, listings] = await Promise.all([api('/api/test-drives'), api('/api/credits'), api('/api/purchases'), api('/api/cars/listings')]);
+    const newLs = listings.filter((c) => c.status === 'На проверке').length;
+    $('lsNew').textContent = newLs || ''; $('lsNew').style.display = newLs ? '' : 'none';
+    $('lsRows').innerHTML = listings.map((c) => `<tr>
+      <td><img class="thumb" src="${esc(c.mainPhoto || '')}" alt=""></td><td>${c.id}</td>
+      <td><a href="car.html?id=${c.id}" target="_blank"><b>${esc(carName(c))}</b></a><br><small>${c.releaseYear} · ${km(c)}</small></td>
+      <td><b>${esc(c.sellerName || '')}</b><br><small>${esc(c.sellerPhone || '')}</small></td><td><b>${money(c.price)}</b></td><td>${statusTag(c.status)}</td>
+      <td style="white-space:nowrap">${c.status === 'На проверке' ? `<button class="btn sm" onclick="moderate(${c.id}, 'В наличии')">${t('adm.publish')}</button>
+        <button class="btn ghost sm" onclick="moderate(${c.id}, 'Отклонено')">${t('adm.reject')}</button>` : btns(null, `remove('/api/cars/${c.id}')`)}</td></tr>`).join('')
+      || `<tr><td colspan="7"><div class="empty">—</div></td></tr>`;
+    const live = cars.filter((c) => c.status === 'В наличии');
+    const avg = cars.length ? cars.reduce((a, c) => a + c.price, 0) / cars.length : 0;
+    const newTd = tds.filter((x) => x.status === 'Новая').length;
+    const newCr = credits.filter((x) => x.status === 'Предварительно одобрено' || x.status === 'Отказ').length;
+    $('k1').textContent = cars.length; $('k2').textContent = live.length;
+    $('k3').textContent = money(avg); $('k3s').textContent = som(avg);
+    const newBuy = buys.filter((x) => x.status === 'Новая').length;
+    $('k4').textContent = newTd + newCr + newBuy;
+    $('buyNew').textContent = newBuy || ''; $('buyNew').style.display = newBuy ? '' : 'none';
+    $('tdNew').textContent = newTd || ''; $('tdNew').style.display = newTd ? '' : 'none';
+    $('crNew').textContent = newCr || ''; $('crNew').style.display = newCr ? '' : 'none';
+    drawCars();
+
+    const max = Math.max(1, ...brands.map((b) => cars.filter((c) => c.brandId === b.id).length));
+    $('bars').innerHTML = brands.map((b) => { const n = cars.filter((c) => c.brandId === b.id).length; return `<div><span>${esc(b.name)}</span><i style="width:${n / max * 60}%"></i>${n}</div>`; }).join('');
+
+    $('tdRows').innerHTML = tds.map((x) => `<tr><td>${x.id}</td><td><b>${esc(x.clientName)}</b></td><td><a href="tel:${esc(x.phone)}">${esc(x.phone)}</a></td>
+      <td><a href="car.html?id=${x.carId}">${esc(x.carName)}</a></td><td>${x.driveDate} · ${esc(x.driveTime)}</td>
+      <td>${statusSelect(['Новая', 'Подтверждена', 'Проведена', 'Отменена'], x.status, `setTd.bind(null, ${x.id})`)}</td><td>${btns(null, `remove('/api/test-drives/${x.id}')`)}</td></tr>`).join('');
+
+    $('crRows').innerHTML = credits.map((x) => `<tr><td>${x.id}</td><td><b>${esc(x.clientName)}</b><br><small>${esc(x.phone)}</small></td>
+      <td><a href="car.html?id=${x.carId}">${esc(x.carName)}</a><br><small>${money(x.carPrice)}</small></td><td>${money(x.downPayment)}</td><td>${x.months}</td>
+      <td><b>${money(x.monthlyPayment)}</b><br><small>${x.rate}%</small></td><td>${money(x.monthlyIncome)}</td>
+      <td>${statusSelect(['Предварительно одобрено', 'Отказ', 'Одобрено', 'Отклонено'], x.status, `setCr.bind(null, ${x.id})`)}</td><td>${btns(null, `remove('/api/credits/${x.id}')`)}</td></tr>`).join('');
+
+    // confirmed -> car is booked, paid -> car is sold (done on the server)
+    $('buyRows').innerHTML = buys.map((x) => `<tr><td>${x.id}</td><td><b>${esc(x.clientName)}</b><br><small>${esc(x.phone)}</small></td>
+      <td><a href="car.html?id=${x.carId}">${esc(x.carName)}</a></td><td><b>${money(x.carPrice)}</b></td><td>${x.visitDate}</td>
+      <td>${statusSelect(['Новая', 'Подтверждена', 'Оплачена', 'Отменена'], x.status, `setBuy.bind(null, ${x.id})`)}</td><td>${btns(null, `remove('/api/purchases/${x.id}')`)}</td></tr>`).join('');
+
+    $('brandRows').innerHTML = brands.map((b) => `<tr><td>${b.id}</td><td><b>${esc(b.name)}</b></td><td>${esc(tv(b.country))}</td>
+      <td>${cars.filter((c) => c.brandId === b.id).length}</td><td>${btns(`editBrand(${b.id})`, `remove('/api/brands/${b.id}')`)}</td></tr>`).join('');
+
+    $('srRows').innerHTML = showrooms.map((s) => `<tr><td>${s.id}</td><td><b>${esc(s.name)}</b></td><td>${s.brands.map((b) => esc(b.name)).join(', ')}</td>
+      <td>${esc(s.address)}</td><td>${esc(s.phone)}</td><td>${s.carCount}</td><td>${btns(`editShowroom(${s.id})`, `remove('/api/showrooms/${s.id}')`)}</td></tr>`).join('');
+  }
+
+  // publish -> catalog + notification to the seller, reject -> notification
+  async function moderate(id, value) {
+    try { await api(`/api/cars/${id}/moderate?value=${encodeURIComponent(value)}`, 'PUT'); toast(t('adm.saved')); loadAll(); }
+    catch (e) { alert(e.message); }
+  }
+
+  function drawCars() {
+    const q = $('carSearch').value.toLowerCase();
+    $('carRows').innerHTML = cars.filter((c) => carName(c).toLowerCase().includes(q)).map((c) => `<tr>
+      <td><img class="thumb" src="${esc(c.mainPhoto || 'img/hero.jpg')}" alt=""></td><td>${c.id}</td><td><a href="car.html?id=${c.id}"><b>${esc(carName(c))}</b></a></td>
+      <td>${c.releaseYear}</td><td>${km(c)}</td><td><b>${money(c.price)}</b></td><td>${esc(c.showroomName)}</td><td>${statusTag(c.status)}</td>
+      <td>${btns(`editCar(${c.id})`, `remove('/api/cars/${c.id}')`)}</td></tr>`).join('');
+  }
+
+  const setTd = (id, v) => setStatus('/api/test-drives/' + id, v);
+  // status change sends a notification to the customer's account
+  const setStatus = async (url, v) => {
+    try { await api(`${url}/status?value=${encodeURIComponent(v)}`, 'PUT'); toast(t('adm.saved')); } catch (e) { alert(e.message); }
+    loadAll();
+  };
+  const setCr = (id, v) => setStatus('/api/credits/' + id, v);
+  const setBuy = (id, v) => setStatus('/api/purchases/' + id, v);
+
+  // ---------- car form ----------
+  let carId = null;
+  async function editCar(id) {
+    carId = id || null;
+    const c = id ? await api('/api/cars/' + id) : { brandId: brands[0].id, showroomId: showrooms[0].id, releaseYear: 2024, price: '', mileage: 0, fuel: 'Бензин', engineVolume: 2.0, gearbox: 'Автомат', drive: 'Передний', body: 'Седан', color: 'Белый', status: 'В наличии', photos: [], features: [] };
+    $('carTitle').textContent = id ? t('adm.editCar') : t('adm.newCar');
+    $('cBrand').innerHTML = opts(brands.map((b) => [b.id, b.name]), c.brandId);
+    $('cShowroom').innerHTML = opts(showrooms.map((s) => [s.id, s.name]), c.showroomId);
+    $('cFuel').innerHTML = opts(['Бензин', 'Дизель', 'Гибрид', 'Газ'].map((v) => [v, tv(v)]), c.fuel);
+    $('cGearbox').innerHTML = opts(['Автомат', 'Вариатор', 'Робот', 'Механика'].map((v) => [v, tv(v)]), c.gearbox);
+    $('cDrive').innerHTML = opts(['Передний', 'Задний', 'Полный'].map((v) => [v, tv(v)]), c.drive);
+    $('cBody').innerHTML = opts(['Седан', 'Кроссовер', 'Внедорожник', 'Хэтчбек', 'Кабриолет', 'Минивэн'].map((v) => [v, tv(v)]), c.body);
+    $('cStatus').innerHTML = opts(['В наличии', 'Забронирована', 'Продана'].map((v) => [v, tv(v)]), c.status);
+    $('cModel').value = c.model || ''; $('cYear').value = c.releaseYear; $('cPrice').value = c.price; $('cMileage').value = c.mileage;
+    $('cEngine').value = c.engineVolume; $('cColor').value = c.color; $('cPhone').value = c.phone || ''; $('cDesc').value = c.description || '';
+    $('cPhotos').value = c.photos.map((p) => p.url + (p.caption ? ' | ' + p.caption : '')).join('\n');
+    const has = c.features.map((f) => f.id);
+    $('cFeatures').innerHTML = features.map((f) => `<label><input type="checkbox" value="${f.id}" ${has.includes(f.id) ? 'checked' : ''}>${esc(tv(f.name))}</label>`).join('');
+    $('carErr').textContent = '';
+    openModal('carModal');
+  }
+  $('carSave').onclick = async () => {
+    const car = {
+      brandId: +$('cBrand').value, showroomId: +$('cShowroom').value, model: $('cModel').value, releaseYear: +$('cYear').value,
+      price: +$('cPrice').value, mileage: +$('cMileage').value, fuel: $('cFuel').value, engineVolume: +$('cEngine').value,
+      gearbox: $('cGearbox').value, drive: $('cDrive').value, body: $('cBody').value, color: $('cColor').value, status: $('cStatus').value,
+      description: $('cDesc').value, phone: $('cPhone').value.trim() || null,
+      photos: $('cPhotos').value.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => { const [url, caption] = l.split('|').map((x) => x.trim()); return { url, caption: caption || null }; }),
+      featureIds: [...document.querySelectorAll('#cFeatures input:checked')].map((x) => +x.value),
+    };
+    try {
+      await api(carId ? '/api/cars/' + carId : '/api/cars', carId ? 'PUT' : 'POST', car);
+      closeModal('carModal'); toast(t('adm.saved')); loadAll();
+    } catch (e) { $('carErr').textContent = e.message; }
+  };
+
+  // ---------- brand form ----------
+  let brandId = null;
+  function editBrand(id) {
+    brandId = id || null;
+    const b = brands.find((x) => x.id === id) || { name: '', country: '' };
+    $('brandTitle').textContent = id ? t('adm.edit') : t('adm.newBrand');
+    $('bName').value = b.name; $('bCountry').value = b.country; $('brandErr').textContent = '';
+    openModal('brandModal');
+  }
+  $('brandSave').onclick = async () => {
+    try {
+      await api(brandId ? '/api/brands/' + brandId : '/api/brands', brandId ? 'PUT' : 'POST', { name: $('bName').value, country: $('bCountry').value });
+      closeModal('brandModal'); toast(t('adm.saved')); loadAll();
+    } catch (e) { $('brandErr').textContent = e.message; }
+  };
+
+  // ---------- showroom form, the point is chosen on the map ----------
+  let srId = null, srMap = null, srMarker = null, srPoint = null;
+  function setPoint(lat, lng) {
+    srPoint = [lat, lng];
+    $('sPoint').textContent = lat.toFixed(4) + ', ' + lng.toFixed(4);
+    if (srMarker) srMap.removeLayer(srMarker);
+    srMarker = L.marker(srPoint, { icon: pinIcon(true, 'E') }).addTo(srMap);
+  }
+  function editShowroom(id) {
+    srId = id || null;
+    const s = showrooms.find((x) => x.id === id) || { name: '', address: '', phone: PHONE, hours: '9:00–20:00', description: '', lat: CENTER[0], lng: CENTER[1], brands: [] };
+    $('srTitle').textContent = id ? t('adm.edit') : t('adm.newShowroom');
+    $('sName').value = s.name; $('sAddress').value = s.address; $('sPhone').value = s.phone; $('sHours').value = s.hours; $('sDesc').value = s.description || '';
+    const has = s.brands.map((b) => b.id);
+    $('sBrands').innerHTML = brands.map((b) => `<label><input type="checkbox" value="${b.id}" ${has.includes(b.id) ? 'checked' : ''}>${esc(b.name)}</label>`).join('');
+    $('srErr').textContent = '';
+    openModal('srModal');
+    if (!srMap) {
+      srMap = L.map('sMap').setView(CENTER, 12);
+      srMap.attributionControl.setPrefix(false);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 19 }).addTo(srMap);
+      srMap.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng));
+    }
+    setTimeout(() => { srMap.invalidateSize(); srMap.setView([s.lat, s.lng], 13); setPoint(s.lat, s.lng); }, 50);
+  }
+  $('srSave').onclick = async () => {
+    const body = { name: $('sName').value, address: $('sAddress').value, phone: $('sPhone').value, hours: $('sHours').value, description: $('sDesc').value,
+      lat: srPoint[0], lng: srPoint[1], brandIds: [...document.querySelectorAll('#sBrands input:checked')].map((x) => +x.value) };
+    try {
+      await api(srId ? '/api/showrooms/' + srId : '/api/showrooms', srId ? 'PUT' : 'POST', body);
+      closeModal('srModal'); toast(t('adm.saved')); loadAll();
+    } catch (e) { $('srErr').textContent = e.message; }
+  };
+
+  document.querySelectorAll('#nav a[data-tab]').forEach((a) => a.onclick = () => {
+    document.querySelectorAll('#nav a[data-tab]').forEach((x) => x.classList.toggle('on', x === a));
+    document.querySelectorAll('.adm-tab').forEach((s) => s.classList.toggle('on', s.id === 'tab-' + a.dataset.tab));
+  });
+  $('carSearch').oninput = drawCars;
+
+  // without a token we show the login form
+  function showAdmin(on) {
+    $('loginBox').style.display = on ? 'none' : 'grid';
+    $('admBox').style.display = on ? '' : 'none';
+    if (on) loadAll();
+  }
+  window.onAdminLogout = () => { sessionStorage.removeItem('adminToken'); location.href = 'account.html'; };
+  $('loginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api('/api/admin/login', 'POST', { login: $('lgUser').value, password: $('lgPass').value });
+      sessionStorage.setItem('adminToken', r.token);
+      $('lgPass').value = ''; $('lgErr').textContent = '';
+      showAdmin(true);
+    } catch (err) { $('lgErr').textContent = err.message; }
+  };
+  $('logout').onclick = async () => { await api('/api/admin/logout', 'POST').catch(() => {}); window.onAdminLogout(); };
+
+  layout('adm').then(() => showAdmin(!!sessionStorage.getItem('adminToken')));
+</script>
+</body>
+</html>

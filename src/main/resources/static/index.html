@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ERAUTO — автосалоны Бишкека</title>
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="h"></div>
+
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="wrap">
+    <div class="hero-in">
+      <span class="eyebrow"><i></i><span data-i="hero.eyebrow"></span></span>
+      <h1><span data-i="hero.h1a" style="color:#fff"></span><br><span data-i="hero.h1b" style="color:#fff"></span> <span data-i="hero.h1c"></span></h1>
+      <p data-i="hero.p"></p>
+      <div class="hero-btns">
+        <a href="#catalog" class="btn" data-i="hero.catalog"></a>
+        <a href="map.html" class="btn glass" data-i="hero.map"></a>
+      </div>
+      <div class="hero-stats">
+        <div><b id="sCars">–</b><span data-i="hero.inStock"></span></div>
+        <div><b id="sRooms">–</b><span data-i="hero.showrooms"></span></div>
+        <div><b id="sFrom">–</b><span data-i="hero.from"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- filter: every field goes to /api/cars?... -->
+<div class="wrap">
+  <div class="filters">
+    <div class="seg" id="cond">
+      <button data-v="" class="on" data-i="f.all"></button><button data-v="new" data-i="f.new"></button><button data-v="used" data-i="f.used"></button>
+    </div>
+    <div class="f-grid">
+      <div class="sel"><label data-i="f.brand"></label><select id="brandId"></select></div>
+      <div class="sel wide"><label data-i="f.model"></label><select id="model"></select></div>
+      <div class="sel"><label data-i="f.priceFrom"></label><input id="priceFrom" type="number" min="0" step="1000" placeholder="0"></div>
+      <div class="sel"><label data-i="f.priceTo"></label><input id="priceTo" type="number" min="0" step="1000" placeholder="100 000"></div>
+      <div class="sel"><label data-i="f.showroom"></label><select id="showroomId"></select></div>
+      <div class="sel"><label data-i="f.yearFrom"></label><select id="yearFrom"></select></div>
+      <div class="sel"><label data-i="f.yearTo"></label><select id="yearTo"></select></div>
+      <div class="sel"><label data-i="f.engineFrom"></label><select id="engineFrom"></select></div>
+      <div class="sel"><label data-i="f.engineTo"></label><select id="engineTo"></select></div>
+      <div class="sel"><label data-i="f.body"></label><select id="body"></select></div>
+      <div class="sel"><label data-i="f.gearbox"></label><select id="gearbox"></select></div>
+    </div>
+    <div class="f-row2">
+      <b data-i="f.fuel"></b>
+      <div class="fuel-chips" id="fuel"></div>
+      <button class="reset" id="reset" data-i="f.reset"></button>
+      <a href="#catalog" class="btn" id="showBtn"></a>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <section class="section">
+    <div class="sec-head"><div><h2 data-i="found.title"></h2><p data-i="found.sub"></p></div><a class="link" href="map.html" data-i="found.onMap"></a></div>
+    <div class="found" id="found"></div>
+  </section>
+
+  <section class="section">
+    <div class="sec-head"><div><h2 data-i="brands.title"></h2><p data-i="brands.sub"></p></div></div>
+    <div class="brands" id="brands"></div>
+  </section>
+
+  <section class="section" id="catalog">
+    <div class="sec-head"><div><h2 data-i="cat.title"></h2><p class="count" id="count"></p></div>
+      <select class="sort input" id="sort"></select></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- credit calculator: POST /api/credits/calculate -->
+  <section class="band" id="credit">
+    <div>
+      <h2 data-i="credit.title"></h2>
+      <p data-i="credit.p"></p>
+      <div class="steps">
+        <div><i>1</i><span data-i="credit.s1"></span></div>
+        <div><i>2</i><span data-i="credit.s2"></span></div>
+        <div><i>3</i><span data-i="credit.s3"></span></div>
+      </div>
+    </div>
+    <div class="calc">
+      <label data-i="credit.car"></label><select id="cCar"></select>
+      <label><span data-i="credit.down"></span>: <b id="cDownTxt" style="color:#fff"></b></label><input type="range" id="cDown" min="20" max="90" step="5" value="30">
+      <div class="two">
+        <div><label data-i="credit.months"></label><select id="cMonths"></select></div>
+        <div><label data-i="credit.income"></label><input type="number" id="cIncome" value="1500" min="0" step="100"></div>
+      </div>
+      <div class="big" id="cMonth">–</div>
+      <span style="color:#8f939b;font-size:13px" id="cInfo"></span><br>
+      <span class="verdict" id="cVerdict" style="display:none"></span>
+      <a class="btn block" id="cApply" style="margin-top:16px" data-i="credit.apply"></a>
+    </div>
+  </section>
+</main>
+
+<div id="f"></div>
+<div id="t"></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/app.js"></script>
+<script>
+  const FUELS = ['Бензин', 'Дизель', 'Гибрид', 'Газ'];
+  const BODIES = ['Седан', 'Кроссовер', 'Внедорожник', 'Хэтчбек', 'Кабриолет', 'Минивэн'];
+  const GEARS = ['Автомат', 'Вариатор', 'Робот', 'Механика'];
+  const filter = { condition: '', fuel: '', sort: 'price_asc' };
+  const fields = ['brandId', 'showroomId', 'model', 'priceFrom', 'priceTo', 'yearFrom', 'yearTo', 'engineFrom', 'engineTo', 'body', 'gearbox'];
+
+  const options = (list, anyText) => `<option value="">${anyText}</option>` + list.map(([v, txt]) => `<option value="${v}">${esc(txt)}</option>`).join('');
+
+  // filter -> "brandId=1&fuel=Гибрид", empty values are skipped
+  function query() {
+    const p = new URLSearchParams();
+    fields.forEach((k) => { const v = $(k).value.trim(); if (v) p.set(k, v); });
+    if (filter.condition) p.set('condition', filter.condition);
+    if (filter.fuel) p.set('fuel', filter.fuel);
+    p.set('sort', filter.sort);
+    return p.toString();
+  }
+
+  async function load() {
+    const q = query();
+    const [cars, rooms] = await Promise.all([api('/api/cars?' + q), api('/api/cars/showrooms?' + q)]);
+    $('grid').innerHTML = cars.length ? cars.map(carCard).join('') : `<div class="empty">${t('cat.empty')}</div>`;
+    $('count').textContent = `${t('cat.count')} ${cars.length}`;
+    $('showBtn').textContent = `${t('f.show')} ${cars.length} ${t('f.cars')}`;
+    const sel = $('showroomId').value;
+    $('found').innerHTML = rooms.length ? rooms.map((s) => `
+      <div class="dealer ${s.name === 'ERAUTO Hub' ? 'hub' : ''} ${String(s.id) === sel ? 'on' : ''}" onclick="pickShowroom(${s.id})">
+        <b>${esc(s.name)}</b><span class="n">${s.carCount}<small>${t('f.cars')}</small></span>
+        <span class="a">${ICON.pin}${esc(s.address)}</span></div>`).join('') : `<div class="empty">${t('found.none')}</div>`;
+  }
+
+  // click on a showroom = filter by it, second click = all showrooms
+  function pickShowroom(id) {
+    $('showroomId').value = $('showroomId').value === String(id) ? '' : id;
+    load();
+  }
+
+  // "Camry 2.5 Hybrid" -> "Camry": the model name without engine and trim
+  const baseModel = (m) => m.replace(/\s+\d\.\d.*$/, '').replace(/\s+4MATIC$/, '');
+  let allCars = [];
+
+  // model dropdown: only models of the chosen brand, value = "Toyota Camry"
+  function fillModels() {
+    const brand = $('brandId').value;
+    const keep = $('model').value;
+    const names = [...new Set(allCars.filter((c) => !brand || String(c.brandId) === brand)
+      .map((c) => c.brandName + ' ' + baseModel(c.model)))].sort();
+    $('model').innerHTML = options(names.map((n) => [n, brand ? n.slice(n.indexOf(' ') + 1).replace(/^Benz /, '') : n]), t('f.anyM'));
+    if (names.includes(keep)) $('model').value = keep;
+  }
+
+  let timer;
+  const later = () => { clearTimeout(timer); timer = setTimeout(load, 250); };
+
+  async function init() {
+    await layout('cat');
+    const [brands, showrooms, all] = await Promise.all([api('/api/brands'), api('/api/showrooms'), api('/api/cars')]);
+    const live = all.filter((c) => c.status !== 'Продана');
+    $('sCars').textContent = live.length;
+    $('sRooms').textContent = showrooms.length;
+    $('sFrom').textContent = money(Math.min(...all.map((c) => c.price)));
+
+    $('brandId').innerHTML = options(brands.map((b) => [b.id, b.name]), t('f.any'));
+    allCars = all;
+    fillModels();
+    $('showroomId').innerHTML = options(showrooms.map((s) => [s.id, s.name]), t('f.allShowrooms'));
+    const years = []; for (let y = 2026; y >= 2010; y--) years.push([y, y]);
+    $('yearFrom').innerHTML = options(years, t('f.anyM'));
+    $('yearTo').innerHTML = options(years, t('f.anyM'));
+    const vols = ['1.0', '1.2', '1.4', '1.5', '1.6', '1.8', '2.0', '2.2', '2.4', '2.5', '3.0', '3.5', '4.0', '5.0'].map((v) => [v, v + ' ' + t('l')]);
+    $('engineFrom').innerHTML = options(vols, t('f.anyM'));
+    $('engineTo').innerHTML = options(vols, t('f.anyM'));
+    $('body').innerHTML = options(BODIES.map((b) => [b, tv(b)]), t('f.anyM'));
+    $('gearbox').innerHTML = options(GEARS.map((g) => [g, tv(g)]), t('f.anyM'));
+    $('sort').innerHTML = ['price_asc', 'price_desc', 'year_desc', 'mileage_asc'].map((s) => `<option value="${s}">${t('sort.' + s)}</option>`).join('');
+    $('fuel').innerHTML = [['', t('f.anyFuel')], ...FUELS.map((f) => [f, tv(f)])]
+      .map(([v, txt]) => `<button class="chip-f ${v === '' ? 'on' : ''}" data-v="${v}">${txt}</button>`).join('');
+
+    $('brands').innerHTML = brands.map((b) => `<div class="brand" onclick="$('brandId').value='${b.id}';fillModels();load();location.hash='catalog'">
+      <div class="mark">${esc(b.name)}</div><span>${all.filter((c) => c.brandId === b.id).length} ${t('f.cars')} · ${tv(b.country)}</span></div>`).join('');
+
+    // filter from the link: index.html?brandId=1&showroomId=5
+    const url = new URLSearchParams(location.search);
+    fields.forEach((k) => { if (url.get(k)) $(k).value = url.get(k); });
+    fillModels();
+
+    fields.forEach((k) => { $(k).oninput = later; $(k).onchange = load; });
+    $('brandId').onchange = () => { fillModels(); load(); };
+    $('sort').onchange = () => { filter.sort = $('sort').value; load(); };
+    document.querySelectorAll('#cond button').forEach((b) => b.onclick = () => {
+      filter.condition = b.dataset.v;
+      document.querySelectorAll('#cond button').forEach((x) => x.classList.toggle('on', x === b)); load();
+    });
+    document.querySelectorAll('#fuel button').forEach((b) => b.onclick = () => {
+      filter.fuel = b.dataset.v;
+      document.querySelectorAll('#fuel button').forEach((x) => x.classList.toggle('on', x === b)); load();
+    });
+    $('reset').onclick = () => {
+      fields.forEach((k) => { $(k).value = ''; });
+      fillModels();
+      filter.condition = ''; filter.fuel = '';
+      document.querySelectorAll('#cond button, #fuel button').forEach((x) => x.classList.toggle('on', x.dataset.v === ''));
+      load();
+    };
+    await load();
+    initCredit(live);
+  }
+
+  // credit calculator, the server counts everything
+  function initCredit(cars) {
+    $('cCar').innerHTML = cars.map((c) => `<option value="${c.id}">${esc(carName(c))} — ${money(c.price)}</option>`).join('');
+    $('cMonths').innerHTML = [12, 24, 36, 48, 60].map((m) => `<option ${m === 36 ? 'selected' : ''}>${m}</option>`).join('');
+    const calc = async () => {
+      const car = cars.find((c) => c.id === +$('cCar').value);
+      const down = Math.round(car.price * $('cDown').value / 100);
+      $('cDownTxt').textContent = `${$('cDown').value}% · ${money(down)}`;
+      $('cApply').href = `car.html?id=${car.id}&credit=${$('cDown').value}`;
+      try {
+        const r = await api('/api/credits/calculate', 'POST', { carId: car.id, downPayment: down, months: +$('cMonths').value, monthlyIncome: +$('cIncome').value });
+        $('cMonth').textContent = `${money(r.monthlyPayment)} ${t('credit.monthly')}`;
+        $('cInfo').textContent = `${t('credit.loan')} ${money(car.price - down)} · ${t('credit.rate')} ${r.rate}% · ≈ ${som(r.monthlyPayment)}`;
+        $('cVerdict').style.display = 'inline-block';
+        $('cVerdict').className = 'verdict ' + (r.status === 'Отказ' ? 'no' : 'ok');
+        $('cVerdict').textContent = tv(r.status);
+      } catch (e) {
+        $('cMonth').textContent = '–'; $('cInfo').textContent = e.message; $('cVerdict').style.display = 'none';
+      }
+    };
+    ['cCar', 'cDown', 'cMonths', 'cIncome'].forEach((k) => { $(k).oninput = calc; });
+    calc();
+  }
+
+  init();
+</script>
+</body>
+</html>
